@@ -1,18 +1,11 @@
--- love.graphics.getWidth  - returns width of the whole window
--- love.graphics.getHeight - returns hight of the whole window
--- love.graphics.newImage(some string) - loads image from file with string name
--- love.graphics.draw(what, x, y) - draws an image with position x and y
--- love.graphics.print(text, x, y) - draws a text on position x and y
--- love.keyboard.isDown("left") - returns if left arrow was pressed
-
 package.path = package.path .. ";../table_extensions/table_extensions.lua"
 require("table_extensions")
-local crow = { time_to_change_image = 0, bullets = {} }
+local crow = { time_to_change_image = 0, bullets = {}, points = 0 }
 local background_image = nil
 local crow_bullet_image = nil
 local crow_shooting_image = nil
 local crow_standing_image = nil
-local el_primo = { time_to_change_image = 0, bullets = {} }
+local el_primo = { time_to_change_image = 0, bullets = {}, points = 0 }
 local el_primo_bullet_image = nil
 local el_primo_shooting_image = nil
 local el_primo_standing_image = nil
@@ -87,19 +80,18 @@ local function update_hero(hero, left, right, up, down)
             hero.rotation = math.pi / 2
         end
     end
-
     for index, bullet in ipairs(hero.bullets) do
         if bullet.rotation == math.pi / 2 then
-            bullet.y = bullet.y + 1
+            bullet.y = bullet.y + 1.5
         end
         if bullet.rotation == -math.pi / 2 then
-            bullet.y = bullet.y - 1
+            bullet.y = bullet.y - 1.5
         end
         if bullet.rotation == 0 then
-            bullet.x = bullet.x + 1
+            bullet.x = bullet.x + 1.5
         end
         if bullet.rotation == math.pi then
-            bullet.x = bullet.x - 1
+            bullet.x = bullet.x - 1.5
         end
         bullet.ttl = bullet.ttl + 1
     end
@@ -110,9 +102,12 @@ local function update_hero(hero, left, right, up, down)
 end
 
 local function collision_detection(obj1, obj2)
-    -- always change x to x-w/2
-    -- always change y to y-h/2
+    return obj1.x - obj1.image:getWidth() / 2 + obj1.image:getWidth() > obj2.x - obj2.image:getWidth() / 2 and
+        obj1.x - obj1.image:getWidth() / 2 < obj2.x - obj2.image:getWidth() / 2 + obj2.image:getWidth() and
+        obj1.y - obj1.image:getHeight() / 2 + obj1.image:getHeight() > obj2.y - obj2.image:getHeight() / 2 and
+        obj1.y - obj1.image:getHeight() / 2 < obj2.y - obj2.image:getHeight() / 2 + obj2.image:getHeight()
 end
+
 
 function love.update(dt)
     update_hero(crow, "a", "d", "w", "s")
@@ -125,10 +120,40 @@ function love.update(dt)
         el_primo.image = el_primo_standing_image
         el_primo.time_to_change_image = 0
     end
+    local was_collision_detected = false
+    local was_collision_detected2 = false
+    for index, bullet in ipairs(el_primo.bullets) do
+        if collision_detection(bullet, crow) then
+            if was_collision_detected == false then
+                el_primo.points = el_primo.points + 1
+            end
+            was_collision_detected = true
+        end
+    end
+    for index, bullet in ipairs(crow.bullets) do
+        if collision_detection(bullet, el_primo) then
+            if was_collision_detected2 == false then
+                crow.points = crow.points + 1
+            end
+            was_collision_detected2 = true
+        end
+    end
+    if was_collision_detected or was_collision_detected2 then
+        crow.bullets = {}
+        crow.x = 50
+        crow.y = love.graphics.getHeight() / 2 - crow.image:getHeight() / 2
+        crow.rotation = 0
+        el_primo.x = 850
+        el_primo.y = love.graphics.getHeight() / 2 - el_primo.image:getHeight() / 2
+        el_primo.rotation = math.pi
+        el_primo.bullets = {}
+    end
 end
 
 function love.draw()
     love.graphics.draw(background_image, 0, 0)
+    love.graphics.print("Points: " .. el_primo.points, love.graphics.getWidth() - 70, 10)
+    love.graphics.print("Points: " .. crow.points, 10, 10)
     love.graphics.draw(crow.image, crow.x, crow.y, crow.rotation, 1, 1, crow.image:getWidth() / 2,
         crow.image:getHeight() / 2)
     for index, bullet in ipairs(crow.bullets) do
@@ -140,14 +165,5 @@ function love.draw()
     for index, bullet in ipairs(el_primo.bullets) do
         love.graphics.draw(bullet.image, bullet.x, bullet.y, bullet.rotation, 1, 1, bullet.image:getWidth() / 2,
             bullet.image:getHeight() / 2)
-        love.graphics.rectangle("line", bullet.x - bullet.image:getWidth() / 2, bullet.y - bullet.image:getHeight() /
-            2, bullet.image:getWidth(),
-            bullet.image:getHeight())
     end
-    love.graphics.rectangle("line", el_primo.x - el_primo.image:getWidth() / 2, el_primo.y - el_primo.image:getHeight() /
-        2, el_primo.image:getWidth(),
-        el_primo.image:getHeight())
-    love.graphics.rectangle("line", crow.x - crow.image:getWidth() / 2, crow.y - crow.image:getHeight() /
-        2, crow.image:getWidth(),
-        crow.image:getHeight())
 end
